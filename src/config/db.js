@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
+import { env } from './env.js';
 
 export const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI, {
+    await mongoose.connect(env.MONGODB_URI, {
       dbName: 'tfknowledgedb',
+      serverSelectionTimeoutMS: 15000,
     });
     console.log('MongoDB connected');
   } catch (error) {
@@ -11,3 +13,5 @@ export const connectDB = async () => {
     process.exit(1);
   }
 };
+
+export const disconnectDB = () => mongoose.connection.close();

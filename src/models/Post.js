@@ -49,8 +49,15 @@ const postSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    readingMinutes: {
+      type: Number,
+      default: 1,
+    },
   },
   { timestamps: true },
 );
+
+postSchema.index({ status: 1, publishedAt: -1 });
+postSchema.index({ status: 1, tags: 1, publishedAt: -1 });
 
 export default mongoose.model('Post', postSchema);

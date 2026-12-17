@@ -1,12 +1,13 @@
-import { getAuth } from '../lib/auth.js';
+import { readSession } from '../lib/session.js';
 
+// Public routes that can show extra info to signed-in users.
+// A failing session lookup must never break a public page.
 export const optionalAuth = async (req, res, next) => {
-  const auth = getAuth();
-  const session = await auth.api.getSession({ headers: req.headers });
-
-  if (session) {
-    req.user = session.user;
+  try {
+    const session = await readSession(req);
+    if (session) req.user = session.user;
+  } catch {
+    // treat as anonymous
   }
-
   next();
 };

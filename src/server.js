@@ -1,9 +1,10 @@
-import 'dotenv/config';
+import { env } from './config/env.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import { toNodeHandler } from 'better-auth/node';
-import { connectDB } from './config/db.js';
+import { connectDB, disconnectDB } from './config/db.js';
 import { getAuth } from './lib/auth.js';
 import postRoutes from './routes/postRoutes.js';
 import reactionRoutes from './routes/reactionRoutes.js';
@@ -12,17 +13,32 @@ import topicRequestRoutes from './routes/topicRequestRoutes.js';
 import voteRoutes from './routes/voteRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { sanitizeBody } from './middleware/sanitizeBody.js';
+import { apiLimiter } from './middleware/rateLimiter.js';
 
 const startServer = async () => {
   const app = express();
   let ready = false;
 
+  // Render/Vercel sit in front of this server. Without this, every visitor
+  // looks like the same IP and shares one rate-limit bucket.
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
   app.use(helmet({ crossOriginResourcePolicy: false }));
+  app.use(compression());
 
   app.use(
     cors({
-      origin: process.env.CLIENT_URL,
+      origin: (origin, callback) => {
+        // no Origin header = server-to-server call (Next.js) or curl
+        if (!origin || env.CLIENT_ORIGINS.includes(origin)) {
+          return callback(null, true);
+        }
+        callback(null, false);
+      },
       credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      maxAge: 60 * 60 * 24,
     }),
   );
 
@@ -42,16 +58,20 @@ const startServer = async () => {
       .json({ message: 'Server is warming up, please retry shortly' });
   });
 
-  const PORT = process.env.PORT || 5000;
-  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+  const server = app.listen(env.PORT, () =>
+    console.log(`Server running on port ${env.PORT}`),
+  );
 
   await connectDB();
 
   const auth = getAuth();
 
+  // Better Auth reads the raw request itself, so it goes before express.json
+  // and uses its own rate limiter.
   app.all('/api/auth/*splat', toNodeHandler(auth));
 
-  app.use(express.json());
+  app.use('/api', apiLimiter);
+  app.use(express.json({ limit: '1mb' }));
   app.use(sanitizeBody);
 
   app.use('/api/posts', postRoutes);
@@ -65,6 +85,21 @@ const startServer = async () => {
 
   ready = true;
   console.log('Server ready');
+
+  const shutdown = signal => {
+    console.log(`${signal} received, shutting down`);
+    server.close(async () => {
+      await disconnectDB();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 };
+
+process.on('unhandledRejection', reason => {
+  console.error('Unhandled rejection:', reason);
+});
 
 startServer();

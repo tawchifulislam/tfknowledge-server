@@ -1,42 +1,24 @@
-import validator from 'validator';
+// Validates req.body against a zod schema. On success req.body is replaced
+// with the cleaned data, so controllers only ever see known, trimmed fields.
+export const validateBody = schema => (req, res, next) => {
+  const result = schema.safeParse(req.body ?? {});
 
-export const validateComment = (req, res, next) => {
-  const { content } = req.body;
-
-  if (!content || !content.trim()) {
-    return res.status(400).json({ message: 'Comment cannot be empty' });
+  if (!result.success) {
+    const message = result.error.issues[0]?.message || 'Invalid input';
+    return res.status(400).json({ message });
   }
 
-  if (content.length > 1000) {
-    return res
-      .status(400)
-      .json({ message: 'Comment is too long (max 1000 characters)' });
-  }
-
-  req.body.content = validator.escape(content.trim());
+  req.body = result.data;
   next();
 };
 
-export const validateTopicRequest = (req, res, next) => {
-  const { title, reason } = req.body;
-
-  if (!title || !title.trim() || !reason || !reason.trim()) {
-    return res.status(400).json({ message: 'Title and reason are required' });
-  }
-
-  if (title.length > 150) {
-    return res
-      .status(400)
-      .json({ message: 'Title is too long (max 150 characters)' });
-  }
-
-  if (reason.length > 500) {
-    return res
-      .status(400)
-      .json({ message: 'Reason is too long (max 500 characters)' });
-  }
-
-  req.body.title = validator.escape(title.trim());
-  req.body.reason = validator.escape(reason.trim());
-  next();
-};
+export const validateIdParams =
+  (...names) =>
+  (req, res, next) => {
+    for (const name of names) {
+      if (!/^[a-f\d]{24}$/i.test(req.params[name] ?? '')) {
+        return res.status(400).json({ message: 'Invalid ID format' });
+      }
+    }
+    next();
+  };

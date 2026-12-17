@@ -1,85 +1,113 @@
 import TopicRequest from '../models/TopicRequest.js';
+import Vote from '../models/Vote.js';
+
+const MAX_PENDING_PER_USER = 10;
 
 export const createTopicRequest = async (req, res) => {
-  try {
-    const { title, reason } = req.body;
+  const { title, reason } = req.body;
 
-    const topic = await TopicRequest.create({
-      title,
-      reason,
-      requestedBy: req.user.id,
-      requestedByName: req.user.name,
+  const pending = await TopicRequest.countDocuments({
+    requestedBy: req.user.id,
+    status: 'pending',
+  });
+  if (pending >= MAX_PENDING_PER_USER) {
+    return res.status(429).json({
+      message: `You already have ${MAX_PENDING_PER_USER} requests waiting. Please wait for some to be picked up.`,
     });
-
-    res.status(201).json(topic);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
   }
+
+  const topic = await TopicRequest.create({
+    title,
+    reason,
+    requestedBy: req.user.id,
+    requestedByName: req.user.name,
+  });
+
+  const { requestedBy, ...rest } = topic.toObject();
+  res.status(201).json({ ...rest, isMine: true, myVote: 0 });
 };
 
+// One response carries each request together with the visitor's own vote,
+// so the page needs a single call instead of one call per card.
 export const getAllTopicRequests = async (req, res) => {
-  try {
-    const topics = await TopicRequest.find().sort({
-      voteScore: -1,
-      createdAt: -1,
-    });
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(Math.max(1, parseInt(req.query.limit, 10) || 20), 50);
 
-    res.json(topics);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  const [topics, total] = await Promise.all([
+    TopicRequest.find()
+      .sort({ voteScore: -1, createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    TopicRequest.countDocuments(),
+  ]);
+
+  let myVotes = {};
+  if (req.user && topics.length > 0) {
+    const votes = await Vote.find({
+      userId: req.user.id,
+      topicRequestId: { $in: topics.map(t => t._id) },
+    })
+      .select('topicRequestId value')
+      .lean();
+    myVotes = Object.fromEntries(
+      votes.map(v => [v.topicRequestId.toString(), v.value]),
+    );
   }
+
+  res.json({
+    topics: topics.map(({ requestedBy, ...t }) => ({
+      ...t,
+      isMine: !!req.user && requestedBy.toString() === req.user.id,
+      myVote: myVotes[t._id.toString()] ?? 0,
+    })),
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+    currentPage: page,
+  });
 };
 
 export const getMyTopicRequests = async (req, res) => {
-  try {
-    const topics = await TopicRequest.find({
-      requestedBy: req.user.id,
-    }).sort({ createdAt: -1 });
+  const topics = await TopicRequest.find({ requestedBy: req.user.id })
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .lean();
 
-    res.json(topics);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+  res.json(topics);
 };
 
 export const updateTopicStatus = async (req, res) => {
-  try {
-    const { status } = req.body;
+  const topic = await TopicRequest.findByIdAndUpdate(
+    req.params.id,
+    { status: req.body.status },
+    { new: true, runValidators: true },
+  );
 
-    const topic = await TopicRequest.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true },
-    );
-
-    if (!topic) {
-      return res.status(404).json({ message: 'Topic request not found' });
-    }
-
-    res.json(topic);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  if (!topic) {
+    return res.status(404).json({ message: 'Topic request not found' });
   }
+
+  res.json(topic);
 };
 
 export const deleteTopicRequest = async (req, res) => {
-  try {
-    const topic = await TopicRequest.findById(req.params.id);
+  const topic = await TopicRequest.findById(req.params.id);
 
-    if (!topic) {
-      return res.status(404).json({ message: 'Topic request not found' });
-    }
-
-    const isOwner = topic.requestedBy.toString() === req.user.id;
-    const isAdmin = req.user.role === 'admin';
-
-    if (!isOwner && !isAdmin) {
-      return res.status(403).json({ message: 'Forbidden' });
-    }
-
-    await topic.deleteOne();
-    res.json({ message: 'Topic request deleted' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  if (!topic) {
+    return res.status(404).json({ message: 'Topic request not found' });
   }
+
+  const isOwner = topic.requestedBy.toString() === req.user.id;
+  const isAdmin = req.user.role === 'admin';
+
+  if (!isOwner && !isAdmin) {
+    return res.status(403).json({ message: 'Forbidden' });
+  }
+
+  await Promise.all([
+    topic.deleteOne(),
+    Vote.deleteMany({ topicRequestId: topic._id }),
+  ]);
+
+  res.json({ message: 'Topic request deleted' });
 };

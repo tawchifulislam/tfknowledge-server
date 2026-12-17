@@ -4,3 +4,6 @@ node_modules/
 *.log
 .DS_Store
 scripts/image-migration-backup-*.json
+
+# backups made by transform-server.sh
+.transform-backup-*/

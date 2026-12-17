@@ -8,21 +8,29 @@ import {
 } from '../controllers/topicRequestController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
+import { optionalAuth } from '../middleware/optionalAuth.js';
 import { authActionLimiter } from '../middleware/rateLimiter.js';
-import { validateTopicRequest } from '../middleware/validate.js';
+import { validateBody, validateIdParams } from '../middleware/validate.js';
+import { topicRequestSchema, topicStatusSchema } from '../lib/schemas.js';
 
 const router = express.Router();
 
-router.get('/', getAllTopicRequests);
+router.get('/', optionalAuth, getAllTopicRequests);
 router.get('/mine', requireAuth, getMyTopicRequests);
 router.post(
   '/',
   requireAuth,
   authActionLimiter,
-  validateTopicRequest,
+  validateBody(topicRequestSchema),
   createTopicRequest,
 );
-router.patch('/:id/status', requireAdmin, updateTopicStatus);
-router.delete('/:id', requireAuth, deleteTopicRequest);
+router.patch(
+  '/:id/status',
+  requireAdmin,
+  validateIdParams('id'),
+  validateBody(topicStatusSchema),
+  updateTopicStatus,
+);
+router.delete('/:id', requireAuth, validateIdParams('id'), deleteTopicRequest);
 
 export default router;

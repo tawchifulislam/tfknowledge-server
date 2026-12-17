@@ -33,4 +33,7 @@ const topicRequestSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+topicRequestSchema.index({ voteScore: -1, createdAt: -1 });
+topicRequestSchema.index({ requestedBy: 1, createdAt: -1 });
+
 export default mongoose.model('TopicRequest', topicRequestSchema);

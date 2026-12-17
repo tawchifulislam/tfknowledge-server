@@ -1,11 +1,11 @@
-import { getAuth } from '../lib/auth.js';
+import { readSession } from '../lib/session.js';
 
 export const requireAdmin = async (req, res, next) => {
-  const auth = getAuth();
-  const session = await auth.api.getSession({ headers: req.headers });
+  // fresh: admin actions always check the database, never the cookie cache
+  const session = await readSession(req, { fresh: true });
 
   if (!session) {
-    return res.status(401).json({ message: 'Unauthorized' });
+    return res.status(401).json({ message: 'Please sign in to continue' });
   }
 
   if (session.user.role !== 'admin') {

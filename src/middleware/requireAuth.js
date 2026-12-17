@@ -1,11 +1,10 @@
-import { getAuth } from '../lib/auth.js';
+import { readSession } from '../lib/session.js';
 
 export const requireAuth = async (req, res, next) => {
-  const auth = getAuth();
-  const session = await auth.api.getSession({ headers: req.headers });
+  const session = await readSession(req);
 
   if (!session) {
-    return res.status(401).json({ message: 'Unauthorized' });
+    return res.status(401).json({ message: 'Please sign in to continue' });
   }
 
   req.user = session.user;
