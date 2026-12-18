@@ -76,7 +76,7 @@ export const getTags = async (req, res) => {
     { $unwind: '$tags' },
     { $group: { _id: '$tags', count: { $sum: 1 } } },
     { $sort: { count: -1, _id: 1 } },
-    { $limit: 40 },
+    { $limit: 100 },
   ]);
 
   res.json(rows.map(r => ({ tag: r._id, count: r.count })));
