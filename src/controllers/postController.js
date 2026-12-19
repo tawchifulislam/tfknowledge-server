@@ -2,6 +2,7 @@ import Post from '../models/Post.js';
 import Comment from '../models/Comment.js';
 import Reaction from '../models/Reaction.js';
 import { generateUniqueSlug } from '../lib/generateSlug.js';
+import Profile from '../models/Profile.js';
 import { sanitizePostHtml, htmlToText, calcReadingMinutes } from '../lib/sanitizeHtml.js';
 
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -29,6 +30,7 @@ export const createPost = async (req, res) => {
     tags,
     status,
     language,
+    kind: 'article',
     readingMinutes: calcReadingMinutes(cleanContent),
     authorId: req.user.id,
     publishedAt: status === 'published' ? new Date() : null,
@@ -43,8 +45,13 @@ export const getAllPosts = async (req, res) => {
   const tag = asText(req.query.tag, 30);
   const q = asText(req.query.q, 80);
 
+  const kind = asText(req.query.kind, 10);
+
   const filter = { status: 'published' };
   if (tag) filter.tags = tag;
+  // "essays" also matches older posts that were saved before kinds existed
+  if (kind === 'research') filter.kind = 'research';
+  if (kind === 'article') filter.kind = { $ne: 'research' };
   if (q) {
     const pattern = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ title: pattern }, { excerpt: pattern }, { tags: pattern }];
@@ -56,7 +63,7 @@ export const getAllPosts = async (req, res) => {
       .skip((page - 1) * limit)
       .limit(limit)
       .select(
-        'title slug excerpt coverImage tags language publishedAt readingMinutes',
+        'title slug excerpt coverImage tags language publishedAt readingMinutes kind authorName authorId',
       )
       .lean(),
     Post.countDocuments(filter),
@@ -85,7 +92,9 @@ export const getTags = async (req, res) => {
 export const getAllPostsForAdmin = async (req, res) => {
   const posts = await Post.find()
     .sort({ createdAt: -1 })
-    .select('title slug status coverImage language createdAt publishedAt')
+    .select(
+      'title slug status kind authorName coverImage language createdAt publishedAt submittedAt',
+    )
     .lean();
 
   res.json(posts);
@@ -105,13 +114,31 @@ export const getPostBySlug = async (req, res) => {
   const post = await Post.findOne({
     slug: String(req.params.slug),
     status: 'published',
-  }).lean();
+  })
+    .select('-reviewNote -reviewedAt -submittedAt')
+    .lean();
 
   if (!post) {
     return res.status(404).json({ message: 'Post not found' });
   }
 
-  res.json(post);
+  // reader research carries its author's public profile
+  let author = null;
+  if (post.kind === 'research') {
+    const profile = await Profile.findOne({ userId: post.authorId })
+      .select('fullName photo bio affiliation')
+      .lean();
+    author = {
+      id: String(post.authorId),
+      fullName: profile?.fullName || post.authorName || '',
+      photo: profile?.photo || null,
+      affiliation: profile?.affiliation || '',
+      bio: profile?.bio || '',
+      hasProfile: Boolean(profile?.fullName),
+    };
+  }
+
+  res.json({ ...post, author });
 };
 
 export const updatePost = async (req, res) => {

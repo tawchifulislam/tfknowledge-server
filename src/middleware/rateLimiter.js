@@ -38,3 +38,9 @@ export const commentLimiter = limiter({
   limit: 20,
   message: 'You are commenting too fast. Please wait a few minutes.',
 });
+
+export const readLimiter = limiter({
+  windowMs: 10 * 60 * 1000,
+  limit: 120,
+  message: 'Too many requests. Please slow down.',
+});

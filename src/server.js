@@ -11,6 +11,9 @@ import reactionRoutes from './routes/reactionRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import topicRequestRoutes from './routes/topicRequestRoutes.js';
 import voteRoutes from './routes/voteRoutes.js';
+import profileRoutes from './routes/profileRoutes.js';
+import researchRoutes from './routes/researchRoutes.js';
+import readRoutes from './routes/readRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { sanitizeBody } from './middleware/sanitizeBody.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
@@ -79,6 +82,9 @@ const startServer = async () => {
   app.use('/api/comments', commentRoutes);
   app.use('/api/topic-requests', topicRequestRoutes);
   app.use('/api/votes', voteRoutes);
+  app.use('/api/profiles', profileRoutes);
+  app.use('/api/research', researchRoutes);
+  app.use('/api/reads', readRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

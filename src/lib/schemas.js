@@ -24,7 +24,7 @@ const text = (field, max) =>
 const httpsUrl = z
   .string()
   .max(2048)
-  .refine(v => /^https:\/\/[^\s]+$/i.test(v), 'Image must be an https URL');
+  .refine(v => /^https:\/\/[^\s]+$/i.test(v), 'Links and images must start with https://');
 
 export const commentContent = text('Comment', 1000);
 
@@ -80,3 +80,69 @@ export const createPostSchema = z.object({
 });
 
 export const updatePostSchema = z.object(postShape).partial();
+
+/* ---------------- reader profile, research and reading ---------------- */
+
+// like text(), but an empty value is fine (drafts and optional profile fields)
+const looseText = (field, max) =>
+  z
+    .string({ error: `${field} must be text` })
+    .transform(cleanText)
+    .refine(v => v.length <= max, `${field} is too long (max ${max} characters)`);
+
+const shortTag = z
+  .string()
+  .transform(v => v.trim())
+  .refine(v => v.length > 0 && v.length <= 30, 'Each tag must be 1-30 characters');
+
+export const profileSchema = z.object({
+  fullName: looseText('Full name', 80),
+  photo: httpsUrl.nullish().transform(v => v || null),
+  bio: looseText('Bio', 300),
+  affiliation: looseText('Affiliation', 120),
+  interests: z
+    .array(shortTag)
+    .max(8, 'Use at most 8 interests')
+    .transform(list => [...new Set(list)]),
+  currentlyResearching: looseText('Currently researching', 200),
+});
+
+const sourceSchema = z.object({
+  title: text('Source title', 200),
+  url: z
+    .union([httpsUrl, z.literal(''), z.null()])
+    .optional()
+    .transform(v => v || null),
+  kind: z.enum(['primary', 'secondary']),
+});
+
+// Drafts may be unfinished: only the title is required.
+export const researchDraftSchema = z.object({
+  title: text('Title', 200),
+  excerpt: looseText('Summary', 200).default(''),
+  content: z.string().max(500_000, 'Content is too long').default(''),
+  coverImage: httpsUrl.nullish().transform(v => v || null),
+  tags: tags.default([]),
+  language: z.enum(['bn', 'en']).default('bn'),
+  timeframe: looseText('Time period', 80).default(''),
+  methodology: looseText('Methodology', 1500).default(''),
+  sources: z.array(sourceSchema).max(40, 'Use at most 40 sources').default([]),
+  checklist: z
+    .object({
+      original: z.boolean().default(false),
+      sourced: z.boolean().default(false),
+      respectful: z.boolean().default(false),
+    })
+    .default({ original: false, sourced: false, respectful: false }),
+});
+
+export const reviewNoteSchema = z.object({
+  note: text('Note', 1000),
+});
+
+export const readStartSchema = z.object({ postId: objectId });
+
+export const readCompleteSchema = z.object({
+  postId: objectId,
+  scroll: z.number().min(0).max(1),
+});
