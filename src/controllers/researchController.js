@@ -5,7 +5,7 @@ import {
   sanitizePostHtml,
   calcReadingMinutes,
 } from '../lib/sanitizeHtml.js';
-import { RULES, CHECKLIST_KEYS, findProblems } from '../lib/researchRules.js';
+import { RULES, findProblems, deriveExcerpt } from '../lib/researchRules.js';
 
 const EDITABLE = ['draft', 'changes_requested'];
 
@@ -19,8 +19,9 @@ const ownResearch = (req, extra = {}) => ({
 const applyBody = (post, body) => {
   const content = sanitizePostHtml(body.content);
   post.title = body.title;
-  post.excerpt = body.excerpt;
   post.content = content;
+  // no summary written? take it from the first lines
+  post.excerpt = body.excerpt || deriveExcerpt(content);
   post.coverImage = body.coverImage;
   post.tags = body.tags;
   post.language = body.language;
@@ -36,7 +37,7 @@ const applyBody = (post, body) => {
 // The same numbers the editor shows, so the checklist on screen can never
 // disagree with what the server enforces.
 export const getCriteria = (req, res) => {
-  res.json({ rules: RULES, checklist: CHECKLIST_KEYS });
+  res.json({ rules: RULES });
 };
 
 /* ------------------------------ reader ------------------------------ */
@@ -126,6 +127,8 @@ export const submitResearch = async (req, res) => {
   if (problems.length > 0) {
     return res.status(400).json({ message: problems[0], problems });
   }
+
+  if (!post.excerpt) post.excerpt = deriveExcerpt(post.content);
 
   post.status = 'pending';
   post.submittedAt = new Date();
