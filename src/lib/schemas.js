@@ -59,8 +59,8 @@ export const reactionSchema = z.object({
 
 const tags = z
   .array(z.string().transform(v => v.trim()).refine(v => v.length > 0 && v.length <= 30, 'Each tag must be 1-30 characters'))
-  .max(10, 'Use at most 10 tags')
-  .transform(list => [...new Set(list)]);
+  .transform(list => [...new Set(list)])
+  .refine(list => list.length <= 3, 'Use at most 3 tags');
 
 const postShape = {
   title: text('Title', 200),
@@ -96,7 +96,7 @@ const shortTag = z
   .refine(v => v.length > 0 && v.length <= 30, 'Each tag must be 1-30 characters');
 
 export const profileSchema = z.object({
-  fullName: looseText('Full name', 80),
+  fullName: text('Full name', 80),
   photo: httpsUrl.nullish().transform(v => v || null),
   bio: looseText('Bio', 300),
   affiliation: looseText('Affiliation', 120),

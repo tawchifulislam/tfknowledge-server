@@ -40,7 +40,7 @@ const payloadFor = async (user, profile) => {
     // shown as the starting values the first time someone opens the form
     defaults: { fullName: user.name || '', photo: user.image || null },
     completion: completionOf(profile),
-    canSubmitResearch: Boolean(profile?.fullName && profile?.bio),
+    canSubmitResearch: Boolean(profile?.fullName),
     stats,
     badges: computeBadges(stats),
   };

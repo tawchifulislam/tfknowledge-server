@@ -3,6 +3,8 @@ import Comment from '../models/Comment.js';
 import Reaction from '../models/Reaction.js';
 import { generateUniqueSlug } from '../lib/generateSlug.js';
 import Profile from '../models/Profile.js';
+import { statsFor } from './profileController.js';
+import { computeBadges } from '../lib/badges.js';
 import { sanitizePostHtml, htmlToText, calcReadingMinutes } from '../lib/sanitizeHtml.js';
 
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -125,10 +127,14 @@ export const getPostBySlug = async (req, res) => {
   // reader research carries its author's public profile
   let author = null;
   if (post.kind === 'research') {
-    const profile = await Profile.findOne({ userId: post.authorId })
-      .select('fullName photo bio affiliation')
-      .lean();
+    const [profile, stats] = await Promise.all([
+      Profile.findOne({ userId: post.authorId })
+        .select('fullName photo bio affiliation')
+        .lean(),
+      statsFor(post.authorId),
+    ]);
     author = {
+      badges: computeBadges(stats).earned,
       id: String(post.authorId),
       fullName: profile?.fullName || post.authorName || '',
       photo: profile?.photo || null,

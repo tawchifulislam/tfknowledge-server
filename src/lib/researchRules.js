@@ -27,8 +27,8 @@ export const deriveExcerpt = html => {
 export const findProblems = (post, profile) => {
   const problems = [];
 
-  if (!profile?.fullName || !profile?.bio) {
-    problems.push('Add your full name and a short bio to your profile first.');
+  if (!profile?.fullName) {
+    problems.push('Add your full name to your profile first.');
   }
   if (!post.title || post.title.trim().length < 5) {
     problems.push('Add a title.');
