@@ -16,7 +16,7 @@ export const startRead = async (req, res) => {
   const post = await Post.findOne({ _id: postId, status: 'published' })
     .select('authorId')
     .lean();
-  if (!post) return res.status(404).json({ message: 'Post not found' });
+  if (!post) return res.status(404).json({ message: 'Article not found' });
 
   // reading your own article earns nothing
   if (String(post.authorId) === req.user.id) {
@@ -54,7 +54,7 @@ export const completeRead = async (req, res) => {
   const post = await Post.findOne({ _id: postId, status: 'published' })
     .select('readingMinutes')
     .lean();
-  if (!post) return res.status(404).json({ message: 'Post not found' });
+  if (!post) return res.status(404).json({ message: 'Article not found' });
 
   const needed = secondsNeeded(post.readingMinutes);
   const elapsed = (Date.now() - read.startedAt.getTime()) / 1000;

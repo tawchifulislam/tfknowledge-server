@@ -106,7 +106,7 @@ export const getPostById = async (req, res) => {
   const post = await Post.findById(req.params.id);
 
   if (!post) {
-    return res.status(404).json({ message: 'Post not found' });
+    return res.status(404).json({ message: 'Article not found' });
   }
 
   res.json(post);
@@ -121,7 +121,7 @@ export const getPostBySlug = async (req, res) => {
     .lean();
 
   if (!post) {
-    return res.status(404).json({ message: 'Post not found' });
+    return res.status(404).json({ message: 'Article not found' });
   }
 
   // reader research carries its author's public profile
@@ -153,7 +153,7 @@ export const updatePost = async (req, res) => {
 
   const post = await Post.findById(req.params.id);
   if (!post) {
-    return res.status(404).json({ message: 'Post not found' });
+    return res.status(404).json({ message: 'Article not found' });
   }
 
   // The slug stays the same when the title changes, so shared links and
@@ -187,7 +187,7 @@ export const updatePost = async (req, res) => {
 export const deletePost = async (req, res) => {
   const post = await Post.findByIdAndDelete(req.params.id);
   if (!post) {
-    return res.status(404).json({ message: 'Post not found' });
+    return res.status(404).json({ message: 'Article not found' });
   }
 
   // no orphaned comments or likes left behind

@@ -8,7 +8,7 @@ export const toggleReaction = async (req, res) => {
 
   const exists = await Post.exists({ _id: postId, status: 'published' });
   if (!exists) {
-    return res.status(404).json({ message: 'Post not found' });
+    return res.status(404).json({ message: 'Article not found' });
   }
 
   const existing = await Reaction.findOne({ postId, userId });

@@ -24,7 +24,7 @@ const startServer = async () => {
 
   // Render/Vercel sit in front of this server. Without this, every visitor
   // looks like the same IP and shares one rate-limit bucket.
-  app.set('trust proxy', 1);
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
   app.disable('x-powered-by');
 
   app.use(helmet({ crossOriginResourcePolicy: false }));

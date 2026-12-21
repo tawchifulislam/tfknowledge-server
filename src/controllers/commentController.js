@@ -6,7 +6,7 @@ export const createComment = async (req, res) => {
 
   const post = await Post.exists({ _id: postId, status: 'published' });
   if (!post) {
-    return res.status(404).json({ message: 'Post not found' });
+    return res.status(404).json({ message: 'Article not found' });
   }
 
   // Replies are one level deep. A reply to a reply attaches to the top comment.
