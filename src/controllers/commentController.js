@@ -1,5 +1,6 @@
 import Comment from '../models/Comment.js';
 import Post from '../models/Post.js';
+import Profile from '../models/Profile.js';
 
 export const createComment = async (req, res) => {
   const { postId, content, parentCommentId } = req.body;
@@ -46,9 +47,30 @@ export const getPostComments = async (req, res) => {
     .select('-__v')
     .lean();
 
+  // If the commenter has filled in a profile, that name and photo are shown.
+  // Otherwise the name and photo from when they commented are used.
+  const ids = [...new Set(comments.map(c => String(c.authorId)))];
+  const profiles = ids.length
+    ? await Profile.find({ userId: { $in: ids } })
+        .select('userId fullName photo')
+        .lean()
+    : [];
+  const byUser = Object.fromEntries(profiles.map(p => [String(p.userId), p]));
+
   // deleted comments never leave the server with their text
   res.json(
-    comments.map(c => (c.isDeleted ? { ...c, content: '', authorImage: null } : c)),
+    comments.map(c => {
+      const profile = byUser[String(c.authorId)];
+      const base = c.isDeleted ? { ...c, content: '', authorImage: null } : c;
+      return {
+        ...base,
+        author: {
+          id: String(c.authorId),
+          name: profile?.fullName || c.authorName,
+          photo: c.isDeleted ? null : profile?.photo || c.authorImage || null,
+        },
+      };
+    }),
   );
 };
 

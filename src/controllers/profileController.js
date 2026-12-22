@@ -1,6 +1,8 @@
 import Profile from '../models/Profile.js';
 import Post from '../models/Post.js';
 import Read from '../models/Read.js';
+import Comment from '../models/Comment.js';
+import mongoose from 'mongoose';
 import { computeBadges } from '../lib/badges.js';
 
 const FIELDS = [
@@ -73,12 +75,36 @@ export const saveMyProfile = async (req, res) => {
 export const getPublicProfile = async (req, res) => {
   const { userId } = req.params;
 
-  const profile = await Profile.findOne({ userId })
+  let profile = await Profile.findOne({ userId })
     .select('fullName photo bio affiliation interests currentlyResearching')
     .lean();
 
   if (!profile || !profile.fullName) {
-    return res.status(404).json({ message: 'Reader not found' });
+    // Someone who commented but never filled in a profile still gets a small
+    // page, built only from the public name and photo they commented with.
+    // Silent accounts get nothing, so ids cannot be used to browse users.
+    const commented = await Comment.exists({ authorId: userId, isDeleted: false });
+    const account = commented
+      ? await mongoose.connection.db
+          .collection('user')
+          .findOne(
+            { _id: new mongoose.Types.ObjectId(userId) },
+            { projection: { name: 1, image: 1 } },
+          )
+      : null;
+
+    if (!account?.name) {
+      return res.status(404).json({ message: 'Reader not found' });
+    }
+
+    profile = {
+      fullName: account.name,
+      photo: account.image || null,
+      bio: '',
+      affiliation: '',
+      interests: [],
+      currentlyResearching: '',
+    };
   }
 
   const [articles, stats] = await Promise.all([

@@ -129,7 +129,7 @@ export const getPostBySlug = async (req, res) => {
   if (post.kind === 'research') {
     const [profile, stats] = await Promise.all([
       Profile.findOne({ userId: post.authorId })
-        .select('fullName photo bio affiliation')
+        .select('fullName photo bio affiliation interests currentlyResearching')
         .lean(),
       statsFor(post.authorId),
     ]);
@@ -140,6 +140,8 @@ export const getPostBySlug = async (req, res) => {
       photo: profile?.photo || null,
       affiliation: profile?.affiliation || '',
       bio: profile?.bio || '',
+      interests: profile?.interests || [],
+      currentlyResearching: profile?.currentlyResearching || '',
       hasProfile: Boolean(profile?.fullName),
     };
   }
