@@ -50,7 +50,15 @@ const startServer = async () => {
   });
 
   app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', ready });
+    // "cookies" tells you which sign-in mode is active:
+    //   first-party = the website forwards /api to this server (works with
+    //                 blocked third-party cookies)
+    //   cross-site  = the browser talks to this server directly
+    res.json({
+      status: 'ok',
+      ready,
+      cookies: env.PROXIED ? 'first-party' : 'cross-site',
+    });
   });
 
   app.use((req, res, next) => {
