@@ -198,5 +198,5 @@ export const deletePost = async (req, res) => {
     Reaction.deleteMany({ postId: post._id }),
   ]);
 
-  res.json({ message: 'Post deleted' });
+  res.json({ message: 'Article deleted' });
 };
