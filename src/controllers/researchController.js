@@ -122,6 +122,10 @@ export const submitResearch = async (req, res) => {
     });
   }
 
+  if (!post.coverImage) {
+    return res.status(400).json({ message: 'Add a cover image before sending.' });
+  }
+
   const profile = await Profile.findOne({ userId: req.user.id }).lean();
   const problems = findProblems(post.toObject(), profile);
   if (problems.length > 0) {
