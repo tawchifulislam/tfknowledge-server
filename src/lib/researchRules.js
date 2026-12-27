@@ -30,6 +30,9 @@ export const findProblems = (post, profile) => {
   if (!profile?.fullName) {
     problems.push('Add your full name to your profile first.');
   }
+  if (!profile?.affiliation) {
+    problems.push('Add your affiliation to your profile first.');
+  }
   if (!post.title || post.title.trim().length < 5) {
     problems.push('Add a title.');
   }
