@@ -21,6 +21,12 @@ import { researchDraftSchema, reviewNoteSchema } from '../lib/schemas.js';
 
 const router = express.Router();
 
+// once someone is an admin, their new writing goes through the editor
+const readersOnly = (req, res, next) => {
+  if (req.user.role !== 'admin') return next();
+  res.status(403).json({ message: 'Admins publish from the editor, as Editor.' });
+};
+
 router.get('/criteria', getCriteria);
 
 // reader
@@ -29,6 +35,7 @@ router.get('/mine/:id', requireAuth, validateIdParams('id'), getMyResearch);
 router.post(
   '/',
   requireAuth,
+  readersOnly,
   writeLimiter,
   validateBody(researchDraftSchema),
   createResearch,
@@ -44,6 +51,7 @@ router.put(
 router.post(
   '/:id/submit',
   requireAuth,
+  readersOnly,
   authActionLimiter,
   validateIdParams('id'),
   submitResearch,
