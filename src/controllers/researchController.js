@@ -185,7 +185,7 @@ export const getForReview = async (req, res) => {
   if (!post) return res.status(404).json({ message: 'Article not found' });
 
   const author = await Profile.findOne({ userId: post.authorId })
-    .select('fullName photo bio affiliation interests currentlyResearching')
+    .select('fullName photo bio affiliation major interests currentlyResearching')
     .lean();
 
   res.json({ post, author });

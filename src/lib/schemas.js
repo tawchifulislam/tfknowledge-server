@@ -100,6 +100,7 @@ export const profileSchema = z.object({
   photo: httpsUrl.nullish().transform(v => v || null),
   bio: looseText('Bio', 300),
   affiliation: text('Affiliation', 120),
+  major: looseText('Subject', 80),
   interests: z
     .array(shortTag)
     .max(8, 'Use at most 8 interests')

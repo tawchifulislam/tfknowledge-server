@@ -11,6 +11,7 @@ const profileSchema = new mongoose.Schema(
     photo: { type: String, default: null },
     bio: { type: String, trim: true, default: '', maxlength: 300 },
     affiliation: { type: String, trim: true, default: '', maxlength: 120 },
+    major: { type: String, trim: true, default: '', maxlength: 80 },
     interests: { type: [String], default: [] },
     currentlyResearching: { type: String, trim: true, default: '', maxlength: 200 },
   },

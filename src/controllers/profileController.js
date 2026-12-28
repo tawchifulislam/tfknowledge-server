@@ -10,6 +10,7 @@ const FIELDS = [
   'photo',
   'bio',
   'affiliation',
+  'major',
   'interests',
   'currentlyResearching',
 ];
@@ -76,7 +77,7 @@ export const getPublicProfile = async (req, res) => {
   const { userId } = req.params;
 
   let profile = await Profile.findOne({ userId })
-    .select('fullName photo bio affiliation interests currentlyResearching')
+    .select('fullName photo bio affiliation major interests currentlyResearching')
     .lean();
 
   if (!profile || !profile.fullName) {
@@ -102,6 +103,7 @@ export const getPublicProfile = async (req, res) => {
       photo: account.image || null,
       bio: '',
       affiliation: '',
+      major: '',
       interests: [],
       currentlyResearching: '',
     };
