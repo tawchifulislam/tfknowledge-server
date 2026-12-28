@@ -18,7 +18,7 @@ export const createAuth = database =>
         // visit older than a day pushes the expiry forward again, so someone
         // who reads regularly is never logged out, and an abandoned session
         // still ends by itself.
-        expiresIn: 30 * DAY,
+        expiresIn: 7 * DAY,
         updateAge: DAY,
         // Short-lived signed cookie cache: most requests skip a database lookup.
         // requireAdmin bypasses it, so role changes always apply instantly there.
