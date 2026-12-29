@@ -27,12 +27,16 @@ export const claimTopic = async (req, res) => {
     {
       _id: req.params.id,
       status: { $ne: 'written' },
-      $or: [{ claimedBy: userId }, { claimedUntil: null }, { claimedUntil: { $lte: now } }],
+      // your own topic can be reopened; a new one must still be open
+      $and: [
+        { $or: [{ claimedBy: userId }, { claimedUntil: null }, { claimedUntil: { $lte: now } }] },
+        { $or: [{ status: 'pending' }, { claimedBy: userId }] },
+      ],
     },
     { claimedBy: userId },
     { new: true },
   );
-  if (!topic) return fail(res, 409, 'Someone else is already writing this topic.');
+  if (!topic) return fail(res, 409, 'This topic is already being written.');
 
   const profile = await Profile.findOne({ userId }).select('fullName').lean();
   const name = profile?.fullName || req.user.name || '';
