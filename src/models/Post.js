@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 import TopicRequest from './TopicRequest.js';
-import Vote from './Vote.js';
 
 const postSchema = new mongoose.Schema(
   {
@@ -102,8 +101,17 @@ postSchema.post('save', async function (post) {
     $or: [{ claimedBy: post.authorId }, { claimedUntil: null }, { claimedUntil: { $lt: new Date() } }],
   };
   if (post.status === 'published') {
-    const removed = await TopicRequest.findOneAndDelete(mine);
-    if (removed) await Vote.deleteMany({ topicRequestId: removed._id });
+    await TopicRequest.updateOne(
+      { ...mine, status: { $ne: 'written' } },
+      {
+        status: 'written',
+        writtenAt: new Date(),
+        articleUrl: `/articles/${post.slug}`,
+        claimedBy: null,
+        claimedByName: '',
+        claimedUntil: null,
+      },
+    );
   } else if (post.status === 'pending') {
     // nobody else can take the topic while the editor is reading
     const claimedUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);

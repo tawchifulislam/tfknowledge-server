@@ -3,6 +3,8 @@ import Vote from '../models/Vote.js';
 
 const MAX_PENDING_PER_USER = 10;
 
+import { visibleTopics } from '../lib/topicVisibility.js';
+
 export const createTopicRequest = async (req, res) => {
   const { title, reason } = req.body;
 
@@ -34,13 +36,13 @@ export const getAllTopicRequests = async (req, res) => {
   const limit = Math.min(Math.max(1, parseInt(req.query.limit, 10) || 20), 50);
 
   const [topics, total] = await Promise.all([
-    TopicRequest.find()
+    TopicRequest.find(visibleTopics())
       .sort({ voteScore: -1, createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .select('+claimedBy')
       .lean(),
-    TopicRequest.countDocuments(),
+    TopicRequest.countDocuments(visibleTopics()),
   ]);
 
   let myVotes = {};
@@ -82,11 +84,16 @@ export const getMyTopicRequests = async (req, res) => {
 };
 
 export const updateTopicStatus = async (req, res) => {
-  const topic = await TopicRequest.findByIdAndUpdate(
-    req.params.id,
-    { status: req.body.status },
-    { new: true, runValidators: true },
-  );
+  const { status, articleUrl } = req.body;
+  const current = await TopicRequest.findById(req.params.id).select('status writtenAt').lean();
+  const written = status === 'written';
+  const changes = {
+    status,
+    // saving a link later must not restart the three days
+    writtenAt: written ? (current?.status === 'written' && current.writtenAt) || new Date() : null,
+    ...(written ? articleUrl !== undefined && { articleUrl } : { articleUrl: '' }),
+  };
+  const topic = await TopicRequest.findByIdAndUpdate(req.params.id, changes, { new: true, runValidators: true });
 
   if (!topic) {
     return res.status(404).json({ message: 'Topic request not found' });

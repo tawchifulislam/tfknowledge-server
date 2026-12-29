@@ -29,6 +29,8 @@ const topicRequestSchema = new mongoose.Schema(
     claimedBy: { type: mongoose.Schema.Types.ObjectId, default: null, select: false },
     claimedByName: { type: String, default: '' },
     claimedUntil: { type: Date, default: null },
+    writtenAt: { type: Date, default: null },
+    articleUrl: { type: String, default: '', maxlength: 500 },
     voteScore: {
       type: Number,
       default: 0,

@@ -43,6 +43,12 @@ export const topicRequestSchema = z.object({
 
 export const topicStatusSchema = z.object({
   status: z.enum(['pending', 'in-progress', 'written']),
+  articleUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(v => !v || v.startsWith('https://') || v.startsWith('/articles/'), 'Use a full https link')
+    .optional(),
 });
 
 export const voteSchema = z.object({
