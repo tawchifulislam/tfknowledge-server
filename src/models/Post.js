@@ -107,6 +107,7 @@ postSchema.post('save', async function (post) {
         status: 'written',
         writtenAt: new Date(),
         articleUrl: `/articles/${post.slug}`,
+        writerId: post.authorId,
         claimedBy: null,
         claimedByName: '',
         claimedUntil: null,

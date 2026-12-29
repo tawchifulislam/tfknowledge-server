@@ -15,6 +15,8 @@ import { topicRequestSchema, topicStatusSchema } from '../lib/schemas.js';
 
 import { claimTopic, releaseTopic } from '../controllers/claimController.js';
 
+import { saveTopicLink } from '../controllers/topicLinkController.js';
+
 const router = express.Router();
 
 router.get('/', optionalAuth, getAllTopicRequests);
@@ -35,6 +37,7 @@ router.patch(
 );
 router.post('/:id/claim', requireAuth, authActionLimiter, validateIdParams('id'), claimTopic);
 router.delete('/:id/claim', requireAuth, validateIdParams('id'), releaseTopic);
+router.patch('/:id/link', requireAuth, authActionLimiter, validateIdParams('id'), saveTopicLink);
 router.delete('/:id', requireAuth, validateIdParams('id'), deleteTopicRequest);
 
 export default router;

@@ -3,6 +3,7 @@ import Vote from '../models/Vote.js';
 
 const MAX_PENDING_PER_USER = 10;
 
+import { canEditLink } from './topicLinkController.js';
 import { visibleTopics } from '../lib/topicVisibility.js';
 
 export const createTopicRequest = async (req, res) => {
@@ -40,7 +41,7 @@ export const getAllTopicRequests = async (req, res) => {
       .sort({ voteScore: -1, createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .select('+claimedBy')
+      .select('+claimedBy +writerId')
       .lean(),
     TopicRequest.countDocuments(visibleTopics()),
   ]);
@@ -59,8 +60,9 @@ export const getAllTopicRequests = async (req, res) => {
   }
 
   res.json({
-    topics: topics.map(({ requestedBy, claimedBy, claimedByName, claimedUntil, ...t }) => ({
+    topics: topics.map(({ requestedBy, claimedBy, claimedByName, claimedUntil, writerId, ...t }) => ({
       ...t,
+      canEditLink: canEditLink({ writerId, claimedBy }, req.user),
       claim:
         claimedUntil > new Date()
           ? { name: claimedByName, until: claimedUntil, mine: !!req.user && String(claimedBy) === req.user.id }
