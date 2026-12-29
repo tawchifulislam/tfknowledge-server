@@ -72,6 +72,8 @@ const postShape = {
   language: z.enum(['bn', 'en']),
 };
 
+postShape.sources = z.lazy(() => z.array(sourceSchema).max(40, 'Use at most 40 sources')).optional();
+
 export const createPostSchema = z.object({
   ...postShape,
   tags: tags.default([]),

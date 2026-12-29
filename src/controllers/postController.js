@@ -33,6 +33,7 @@ export const createPost = async (req, res) => {
     status,
     language,
     kind: 'article',
+    research: { sources: req.body.sources || [] },
     readingMinutes: calcReadingMinutes(cleanContent),
     authorId: req.user.id,
     publishedAt: status === 'published' ? new Date() : null,
@@ -166,6 +167,7 @@ export const updatePost = async (req, res) => {
   if (coverImage !== undefined) post.coverImage = coverImage || null;
   if (tags !== undefined) post.tags = tags;
   if (language !== undefined) post.language = language;
+  if (req.body.sources !== undefined) post.set('research.sources', req.body.sources);
 
   if (content !== undefined) {
     const cleanContent = sanitizePostHtml(content);
