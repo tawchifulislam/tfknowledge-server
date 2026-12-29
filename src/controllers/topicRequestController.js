@@ -20,7 +20,7 @@ export const createTopicRequest = async (req, res) => {
     title,
     reason,
     requestedBy: req.user.id,
-    requestedByName: req.user.name,
+    requestedByName: req.user.role === 'admin' ? 'Editor' : req.user.name,
   });
 
   const { requestedBy, ...rest } = topic.toObject();
