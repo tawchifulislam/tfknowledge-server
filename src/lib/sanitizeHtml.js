@@ -52,7 +52,11 @@ const options = {
 export const sanitizePostHtml = html => sanitizeHtml(String(html ?? ''), options);
 
 export const htmlToText = html =>
-  sanitizeHtml(String(html ?? ''), { allowedTags: [], allowedAttributes: {} })
+  sanitizeHtml(
+    // keep a space between neighbouring blocks, so their words stay apart
+    String(html ?? '').replace(/<(br|\/(p|h[1-6]|li|blockquote|div))\b[^>]*>/gi, '$& '),
+    { allowedTags: [], allowedAttributes: {} },
+  )
     .replace(/\s+/g, ' ')
     .trim();
 

@@ -1,6 +1,7 @@
 import Post from '../models/Post.js';
 import Profile from '../models/Profile.js';
 import TopicRequest from '../models/TopicRequest.js';
+import { RULES } from '../lib/researchRules.js';
 import { generateUniqueSlug } from '../lib/generateSlug.js';
 
 const CLAIM_DAYS = 7;
@@ -20,6 +21,15 @@ export const claimTopic = async (req, res) => {
   });
   if (others >= MAX_CLAIMS) {
     return fail(res, 429, `You can hold ${MAX_CLAIMS} topics at a time. Release one first.`);
+  }
+
+  // a reservation opens a draft, so the draft limit applies here too
+  const existing = await Post.findOne({ authorId: userId, requestId: req.params.id, status: { $in: UNFINISHED } });
+  if (!existing) {
+    const open = await Post.countDocuments({ authorId: userId, kind: 'research', status: { $in: UNFINISHED } });
+    if (open >= RULES.maxOpenPerReader) {
+      return fail(res, 429, 'You have too many unfinished articles. Finish or delete one first.');
+    }
   }
 
   // one update, so two people can never both get the same topic
