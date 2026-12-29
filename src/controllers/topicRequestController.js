@@ -38,6 +38,7 @@ export const getAllTopicRequests = async (req, res) => {
       .sort({ voteScore: -1, createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
+      .select('+claimedBy')
       .lean(),
     TopicRequest.countDocuments(),
   ]);
@@ -56,8 +57,12 @@ export const getAllTopicRequests = async (req, res) => {
   }
 
   res.json({
-    topics: topics.map(({ requestedBy, ...t }) => ({
+    topics: topics.map(({ requestedBy, claimedBy, claimedByName, claimedUntil, ...t }) => ({
       ...t,
+      claim:
+        claimedUntil > new Date()
+          ? { name: claimedByName, until: claimedUntil, mine: !!req.user && String(claimedBy) === req.user.id }
+          : null,
       isMine: !!req.user && requestedBy.toString() === req.user.id,
       myVote: myVotes[t._id.toString()] ?? 0,
     })),

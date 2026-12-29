@@ -25,6 +25,10 @@ const topicRequestSchema = new mongoose.Schema(
       enum: ['pending', 'in-progress', 'written'],
       default: 'pending',
     },
+    // who has reserved the topic; the id never leaves the server
+    claimedBy: { type: mongoose.Schema.Types.ObjectId, default: null, select: false },
+    claimedByName: { type: String, default: '' },
+    claimedUntil: { type: Date, default: null },
     voteScore: {
       type: Number,
       default: 0,

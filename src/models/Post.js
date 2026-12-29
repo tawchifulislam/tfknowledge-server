@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import TopicRequest from './TopicRequest.js';
+import Vote from './Vote.js';
 
 const postSchema = new mongoose.Schema(
   {
@@ -69,6 +71,7 @@ const postSchema = new mongoose.Schema(
     submittedAt: { type: Date, default: null },
     reviewedAt: { type: Date, default: null },
     reviewNote: { type: String, default: '', maxlength: 1000 },
+    requestId: { type: mongoose.Schema.Types.ObjectId, default: null },
     authorId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'user',
@@ -90,5 +93,22 @@ postSchema.index({ status: 1, publishedAt: -1 });
 postSchema.index({ status: 1, tags: 1, publishedAt: -1 });
 postSchema.index({ authorId: 1, kind: 1, status: 1 });
 postSchema.index({ kind: 1, status: 1, submittedAt: 1 });
+
+// keeps a reserved topic in step with the article written for it
+postSchema.post('save', async function (post) {
+  if (!post.requestId) return;
+  const mine = {
+    _id: post.requestId,
+    $or: [{ claimedBy: post.authorId }, { claimedUntil: null }, { claimedUntil: { $lt: new Date() } }],
+  };
+  if (post.status === 'published') {
+    const removed = await TopicRequest.findOneAndDelete(mine);
+    if (removed) await Vote.deleteMany({ topicRequestId: removed._id });
+  } else if (post.status === 'pending') {
+    // nobody else can take the topic while the editor is reading
+    const claimedUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await TopicRequest.updateOne({ _id: post.requestId, claimedBy: post.authorId }, { claimedUntil });
+  }
+});
 
 export default mongoose.model('Post', postSchema);

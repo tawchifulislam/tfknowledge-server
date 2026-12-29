@@ -13,6 +13,8 @@ import { authActionLimiter } from '../middleware/rateLimiter.js';
 import { validateBody, validateIdParams } from '../middleware/validate.js';
 import { topicRequestSchema, topicStatusSchema } from '../lib/schemas.js';
 
+import { claimTopic, releaseTopic } from '../controllers/claimController.js';
+
 const router = express.Router();
 
 router.get('/', optionalAuth, getAllTopicRequests);
@@ -31,6 +33,8 @@ router.patch(
   validateBody(topicStatusSchema),
   updateTopicStatus,
 );
+router.post('/:id/claim', requireAuth, authActionLimiter, validateIdParams('id'), claimTopic);
+router.delete('/:id/claim', requireAuth, validateIdParams('id'), releaseTopic);
 router.delete('/:id', requireAuth, validateIdParams('id'), deleteTopicRequest);
 
 export default router;
