@@ -46,7 +46,7 @@ export const listMyResearch = async (req, res) => {
   const items = await Post.find({ authorId: req.user.id, kind: 'research' })
     .sort({ updatedAt: -1 })
     .select(
-      'title slug excerpt coverImage language status updatedAt submittedAt publishedAt reviewNote readingMinutes',
+      'title slug excerpt coverImage language status updatedAt submittedAt publishedAt reviewNote readingMinutes requestId',
     )
     .lean();
 
