@@ -10,6 +10,8 @@ import { commentLimiter, authActionLimiter } from '../middleware/rateLimiter.js'
 import { validateBody, validateIdParams } from '../middleware/validate.js';
 import { createCommentSchema, updateCommentSchema } from '../lib/schemas.js';
 
+import { ownCommentOnly } from '../middleware/adminLevel.js';
+
 const router = express.Router();
 
 router.get('/:postId', validateIdParams('postId'), getPostComments);
@@ -28,6 +30,6 @@ router.put(
   validateBody(updateCommentSchema),
   updateComment,
 );
-router.delete('/:id', requireAuth, validateIdParams('id'), deleteComment);
+router.delete('/:id', requireAuth, validateIdParams('id'), ownCommentOnly, deleteComment);
 
 export default router;

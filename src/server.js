@@ -10,6 +10,7 @@ import postRoutes from './routes/postRoutes.js';
 import reactionRoutes from './routes/reactionRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import topicRequestRoutes from './routes/topicRequestRoutes.js';
+import teamRoutes from './routes/teamRoutes.js';
 import voteRoutes from './routes/voteRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import researchRoutes from './routes/researchRoutes.js';
@@ -89,6 +90,7 @@ const startServer = async () => {
   app.use('/api/reactions', reactionRoutes);
   app.use('/api/comments', commentRoutes);
   app.use('/api/topic-requests', topicRequestRoutes);
+  app.use('/api/team', teamRoutes);
   app.use('/api/votes', voteRoutes);
   app.use('/api/profiles', profileRoutes);
   app.use('/api/research', researchRoutes);
